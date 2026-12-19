@@ -100,15 +100,23 @@
                     <span class="meta-chip">PNG 내려받기</span>
                   </div>
                   <div class="start-actions">
-                    <button type="button" class="btn btn-primary btn-lg" id="btnStart">
+                    <button type="button" class="btn btn-primary btn-lg start-cta-main" id="btnStart">
                       라커룸 입장하기 →
                     </button>
-                    <button type="button" class="btn btn-ghost btn-comics-entry" id="btnOpenComics">
-                      만화 모아보기
-                    </button>
-                    <button type="button" class="btn btn-ghost btn-stickers-entry" id="btnOpenStickers">
-                      스티커 인쇄
-                    </button>
+                    <div class="start-sub-actions">
+                      <button type="button" class="btn btn-ghost btn-comics-entry" id="btnOpenComics">
+                        <span class="sub-act-icon" aria-hidden="true">📖</span>
+                        <span>만화 모아보기</span>
+                      </button>
+                      <button type="button" class="btn btn-ghost btn-missions-entry" id="btnOpenMissions">
+                        <span class="sub-act-icon" aria-hidden="true">🎯</span>
+                        <span>미션 모아보기</span>
+                      </button>
+                      <button type="button" class="btn btn-ghost btn-stickers-entry" id="btnOpenStickers">
+                        <span class="sub-act-icon" aria-hidden="true">🏷️</span>
+                        <span>스티커 인쇄</span>
+                      </button>
+                    </div>
                   </div>
                   <p class="privacy-note" id="startPrivacyNote">
                     이름·서명·진행 상황은 어디에도 저장하거나 보내지 않아요.
@@ -381,6 +389,22 @@
                 <!-- JS에서 5편 만화 카드 렌더링 -->
               </div>
               <p class="ai-caption gallery-ai-caption">그림: 생성형 AI로 제작</p>
+            </div>
+
+            <!-- ===== 미션 모아보기 화면 (5개 자유 체험 · 배지 진행 영향 없음) ===== -->
+            <div class="screen" id="screen-missions" data-screen="missions">
+              <div class="screen-head">
+                <div>
+                  <h2 class="screen-title">5대 가치 상황 미션 모아보기</h2>
+                  <p class="screen-sub">
+                    해보고 싶은 미션을 고르면 바로 체험할 수 있어요. 배지 진행에는 영향을 주지 않아요.
+                  </p>
+                </div>
+                <button type="button" class="btn btn-ghost" id="btnMissionsBack">← 시작 화면</button>
+              </div>
+              <div class="missions-gallery-grid" id="missionsGalleryGrid">
+                <!-- JS에서 5개 미션 카드 렌더링 -->
+              </div>
             </div>
           </section>
         </div>

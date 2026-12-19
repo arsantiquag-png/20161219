@@ -18,10 +18,13 @@
     earnedIds: new Set(),
     checkedPromises: {}, // { valueId: [bool, bool, bool] }
     missionAnswered: {}, // { valueId: number | null }
+    missionProgress: {}, // { valueId: { found, rewritten, matches, selectedTag, editingIdx, showHint, hintText, completed } }
+    galleryMissionProgress: {}, // 미션 모아보기 전용(학생 진행·배지에 영향 없음)
     hasSignature: false,
     isDrawing: false,
     lastEarnedFlipId: null,
     comicReturnTo: "value", // "value" | "gallery"
+    missionReturnTo: "value", // "value" | "gallery"
   };
 
   VALUES.forEach((v) => {
@@ -40,13 +43,53 @@
     return Boolean(value.comic && Array.isArray(value.comic.panels) && value.comic.panels.length > 0);
   }
 
+  const SITUATION_MISSION_TYPES = ["select-check", "dismiss-notify", "rewrite-chat", "mask-photo", "drag-source"];
+
   function hasMission(value) {
+    if (!value.mission) return false;
+    if (value.mission.type === "drag-source") {
+      return Array.isArray(value.mission.cards) && Array.isArray(value.mission.tags);
+    }
+    if (SITUATION_MISSION_TYPES.includes(value.mission.type)) {
+      return Array.isArray(value.mission.items) && value.mission.items.length > 0;
+    }
     return Boolean(
-      value.mission &&
-        value.mission.question &&
+      value.mission.question &&
         Array.isArray(value.mission.options) &&
         value.mission.options.length > 0
     );
+  }
+
+  function createFreshMissionProgress() {
+    return {
+      found: new Set(),
+      rewritten: {},
+      matches: {},
+      selectedTag: null,
+      editingIdx: null,
+      showHint: false,
+      hintText: "",
+      completed: false,
+    };
+  }
+
+  function getMissionProgress(valueId) {
+    const store = state.missionReturnTo === "gallery" ? state.galleryMissionProgress : state.missionProgress;
+    if (!store[valueId]) {
+      store[valueId] = createFreshMissionProgress();
+    }
+    return store[valueId];
+  }
+
+  function isMissionComplete(value) {
+    if (!hasMission(value)) return true;
+    if (SITUATION_MISSION_TYPES.includes(value.mission.type)) {
+      const store = state.missionReturnTo === "gallery" ? state.galleryMissionProgress : state.missionProgress;
+      return Boolean(store[value.id] && store[value.id].completed);
+    }
+    const idx = state.missionAnswered[value.id];
+    if (idx === null || idx === undefined) return false;
+    return Boolean(value.mission.options[idx] && value.mission.options[idx].correct);
   }
 
   // 가치 안에서의 실제 진행 순서 (비어 있는 만화·미션은 자동 건너뜀)
@@ -635,10 +678,83 @@
   // ===== 가치 진입 / 이전·다음 이동 =====
   function openValue(valueId) {
     state.comicReturnTo = "value";
+    state.missionReturnTo = "value";
     state.currentValueId = valueId;
     const value = getValue(valueId);
     const first = getFirstStepForValue(value);
     goToValueStep(first);
+  }
+
+  function getMissionKindLabel(type) {
+    const map = {
+      "select-check": "골라 누르기",
+      "dismiss-notify": "✕ 닫기",
+      "rewrite-chat": "고쳐 쓰기",
+      "mask-photo": "찾아 누르기",
+      "drag-source": "끌어다 놓기",
+    };
+    return map[type] || "체험 미션";
+  }
+
+  function openMissionFromGallery(valueId) {
+    state.missionReturnTo = "gallery";
+    state.galleryMissionProgress[valueId] = createFreshMissionProgress();
+    state.currentValueId = valueId;
+    const value = getValue(valueId);
+    if (!hasMission(value)) {
+      showToast("아직 미션이 준비되지 않았어요.");
+      return;
+    }
+    renderMission(value);
+    showScreen("mission");
+  }
+
+  function renderMissionsGallery() {
+    const grid = $("missionsGalleryGrid");
+    if (!grid) return;
+    grid.innerHTML = "";
+
+    VALUES.forEach((v) => {
+      const card = createEl("button", "mission-gallery-card");
+      card.type = "button";
+      card.style.setProperty("--card-color", v.color);
+      const m = v.mission || {};
+
+      const preview = createEl("div", "mg-preview");
+      const previewEmojis = m.items
+        ? m.items.slice(0, 3).map((x) => x.emoji)
+        : m.cards
+          ? m.cards.slice(0, 3).map((x) => x.emoji)
+          : ["✨"];
+      const emojiRow = createEl("div", "mg-emoji-row");
+      emojiRow.setAttribute("aria-hidden", "true");
+      previewEmojis.forEach((em) => {
+        emojiRow.appendChild(createEl("span", "mg-preview-emoji", em));
+      });
+      preview.appendChild(emojiRow);
+      card.appendChild(preview);
+
+      const meta = createEl("div", "mg-meta-line");
+      meta.appendChild(createEl("span", "mg-meta-order", `0${v.order} ${v.name}`));
+      meta.appendChild(createEl("span", "mg-meta-sep", "·"));
+      meta.appendChild(createEl("span", "mg-meta-kind", getMissionKindLabel(m.type)));
+      card.appendChild(meta);
+
+      card.appendChild(createEl("h3", "mg-title", m.title || `${v.name} 상황 미션`));
+      card.appendChild(createEl("p", "mg-sit", m.situation || ""));
+
+      const foot = createEl("div", "mg-foot");
+      foot.appendChild(createEl("span", "cg-play", "바로 해 보기 →"));
+      card.appendChild(foot);
+
+      card.addEventListener("click", () => openMissionFromGallery(v.id));
+      grid.appendChild(card);
+    });
+  }
+
+  function openMissionsGallery() {
+    renderMissionsGallery();
+    showScreen("missions");
   }
 
   function openComicFromGallery(valueId) {
@@ -895,20 +1011,636 @@
     $("btnExplainNext").textContent = hasMission(value) ? "다음: 미션 →" : "다음: 약속 체크 →";
   }
 
-  // ===== 화면 3-③: 미션 =====
+  // ===== 화면 3-③: 미션 (5가지 상황 미션 통합 렌더러) =====
+  function triggerShake(el) {
+    if (!el) return;
+    el.classList.remove("is-wrong-shake");
+    void el.offsetWidth;
+    el.classList.add("is-wrong-shake");
+    setTimeout(() => {
+      el.classList.remove("is-wrong-shake");
+    }, 600);
+  }
+
+  function isKindRewrite(text) {
+    const clean = String(text || "").trim();
+    if (clean.length < 4) return { ok: false, reason: "조금 더 길게 다정한 말을 써 보세요! (예시 문장을 눌러도 돼요)" };
+    const harsh = ["못 눌러", "비켜", "내가 다", "너 때문", "늦게 따라와", "바보", "짜증", "싫어", "답답"];
+    if (harsh.some((word) => clean.includes(word))) {
+      return { ok: false, reason: "친구가 속상할 수 있는 말이 아직 남아 있어요. 따뜻한 말로 바꿔 보세요!" };
+    }
+    return { ok: true };
+  }
+
   function renderMission(value) {
     renderValueTopbar("missionTopbar", value, "mission");
     const wrap = $("missionContent");
     wrap.innerHTML = "";
 
+    const m = value.mission;
+    const footerHint = $("missionHint");
+    const footerNext = $("btnMissionNext");
+    const backBtn = $("btnMissionBack");
+    const isGallery = state.missionReturnTo === "gallery";
+
+    if (backBtn) {
+      backBtn.textContent = isGallery ? "← 미션 모아보기" : "← 설명 보기";
+    }
+
+    if (SITUATION_MISSION_TYPES.includes(m.type)) {
+      const prog = getMissionProgress(value.id);
+      const totalTargets =
+        m.type === "drag-source"
+          ? m.cards.length
+          : m.items.filter((item) => item.correct).length;
+      const doneCount =
+        m.type === "drag-source"
+          ? Object.keys(prog.matches).length
+          : m.type === "rewrite-chat"
+            ? Object.keys(prog.rewritten).length
+            : prog.found.size;
+
+      if (footerHint) {
+        footerHint.textContent = prog.completed
+          ? isGallery
+            ? "미션을 마쳤어요! 모아보기로 돌아갈 수 있어요."
+            : "미션을 마쳤어요! 약속을 보러 가요."
+          : isGallery
+            ? "자유 체험 중이에요. 배지 진행에는 영향이 없어요."
+            : "미션을 모두 마치면 약속 단계가 열려요.";
+      }
+      if (footerNext) {
+        footerNext.disabled = !prog.completed;
+        footerNext.style.visibility = "hidden";
+      }
+
+      const shell = createEl("div", "sm-shell");
+      shell.style.setProperty("--value-color", value.color);
+
+      // 1. '미션' 꼬리표 + 제목 + 한눈에 보이는 진행 동그라미
+      const head = createEl("div", "sm-head");
+      head.appendChild(createEl("span", "sm-tag", m.tag || "미션"));
+      head.appendChild(createEl("h3", "sm-title", m.title));
+
+      const pips = createEl("div", "sm-head-pips");
+      pips.setAttribute("aria-label", `진행 ${doneCount} / ${totalTargets}`);
+      for (let i = 0; i < totalTargets; i++) {
+        const pip = createEl("span", "sm-pip");
+        if (i < doneCount) pip.classList.add("is-filled");
+        pips.appendChild(pip);
+      }
+      pips.appendChild(createEl("span", "sm-pip-num", `${doneCount}/${totalTargets}`));
+      head.appendChild(pips);
+      shell.appendChild(head);
+
+      // 2. 상황 한 문장 + 굵고 눈에 띄는 지시 한 문장
+      const guide = createEl("div", "sm-guide");
+      guide.appendChild(createEl("p", "sm-situation", m.situation));
+      const instrRow = createEl("div", "sm-instruction-bar");
+      instrRow.appendChild(createEl("span", "sm-instr-icon", "👉"));
+      instrRow.appendChild(createEl("p", "sm-instruction", m.instruction));
+      guide.appendChild(instrRow);
+      shell.appendChild(guide);
+
+      // 3. 조작 화면: 각 가치의 실제 디벗 화면처럼 보이는 카드
+      const device = createEl("div", `sm-device is-type-${m.type}`);
+      const winBar = createEl("div", "sm-winbar");
+      const dots = createEl("span", "sm-dots");
+      dots.setAttribute("aria-hidden", "true");
+      dots.appendChild(createEl("i", "sm-dot"));
+      dots.appendChild(createEl("i", "sm-dot"));
+      dots.appendChild(createEl("i", "sm-dot"));
+      winBar.appendChild(dots);
+
+      const winIconMap = {
+        "select-check": "🤖",
+        "dismiss-notify": "🔔",
+        "rewrite-chat": "💬",
+        "mask-photo": "🖼️",
+        "drag-source": "📑",
+      };
+      const winTitle = createEl("span", "sm-wintitle");
+      const winIcon = createEl("span", "sm-winicon", winIconMap[m.type] || "💻");
+      winIcon.setAttribute("aria-hidden", "true");
+      winTitle.appendChild(winIcon);
+      winTitle.appendChild(document.createTextNode(` ${m.windowTitle || "디벗 화면"}`));
+      winBar.appendChild(winTitle);
+
+      const countWord =
+        m.type === "dismiss-notify"
+          ? "닫은 알림"
+          : m.type === "rewrite-chat"
+            ? "고친 말풍선"
+            : m.type === "mask-photo"
+              ? "가린 정보"
+              : m.type === "drag-source"
+                ? "붙인 딱지"
+                : "찾은 문장";
+      const countBadge = createEl("span", "sm-count", `${countWord} ${doneCount} / ${totalTargets}`);
+      if (prog.completed) countBadge.classList.add("is-done");
+      winBar.appendChild(countBadge);
+      device.appendChild(winBar);
+
+      // 4. 결과 칸
+      const resultBox = createEl("div", "sm-result");
+      function updateResultBox(animateHint) {
+        resultBox.innerHTML = "";
+        resultBox.classList.remove("is-hint", "is-done", "is-pop");
+        if (prog.completed) {
+          resultBox.classList.add("is-done");
+          const msg = createEl("div", "sm-result-copy");
+          msg.appendChild(createEl("strong", "sm-result-title", "🎉 미션 완료!"));
+          msg.appendChild(createEl("span", "sm-result-desc", m.learned));
+          const goBtn = createEl(
+            "button",
+            "btn btn-primary sm-go-btn",
+            isGallery ? "미션 모아보기로 →" : "약속 보러 가기 →"
+          );
+          goBtn.type = "button";
+          goBtn.addEventListener("click", () => {
+            if (isGallery) openMissionsGallery();
+            else moveStep(1);
+          });
+          resultBox.appendChild(msg);
+          resultBox.appendChild(goBtn);
+        } else if (prog.showHint) {
+          resultBox.classList.add("is-hint");
+          resultBox.appendChild(createEl("strong", "sm-hint-label", "💡 힌트"));
+          resultBox.appendChild(createEl("span", "sm-result-desc", prog.hintText || m.hint));
+          if (animateHint) {
+            void resultBox.offsetWidth;
+            resultBox.classList.add("is-pop");
+          }
+        } else {
+          const remain = Math.max(0, totalTargets - doneCount);
+          const remainChip = createEl("span", "sm-remain-chip", `남은 ${remain}개`);
+          const idleMsg =
+            m.type === "dismiss-notify"
+              ? "공부와 상관없는 알림의 [✕ 닫기] 버튼을 눌러 보세요."
+              : m.type === "rewrite-chat"
+                ? "속상할 수 있는 말풍선을 눌러 다정한 말로 바꿔 써 보세요."
+                : m.type === "mask-photo"
+                  ? "개인정보·계정 정보가 보이는 곳을 눌러 모자이크로 가려 보세요."
+                  : m.type === "drag-source"
+                    ? "아래 딱지를 알맞은 카드로 끌어다 놓거나, 누른 뒤 카드를 누르세요."
+                    : "그대로 믿기 어려운 문장을 눌러 표시해 보세요.";
+          resultBox.appendChild(remainChip);
+          resultBox.appendChild(createEl("span", "sm-result-idle", idleMsg));
+        }
+      }
+
+      const body = createEl("div", "sm-chat-body");
+
+      // ① 주도성: AI 도우미 답변 창 (골라 누르기)
+      if (m.type === "select-check") {
+        const qRow = createEl("div", "sm-q-row");
+        qRow.appendChild(createEl("span", "sm-q-bubble", m.promptText));
+        qRow.appendChild(createEl("span", "sm-q-avatar", "내 질문"));
+        body.appendChild(qRow);
+
+        const aiHead = createEl("div", "sm-ai-head");
+        aiHead.appendChild(createEl("span", "sm-ai-avatar", "🤖"));
+        aiHead.appendChild(createEl("span", "sm-ai-label", "AI 도우미의 답변 — 다시 확인할 문장을 눌러 표시하세요"));
+        body.appendChild(aiHead);
+
+        const list = createEl("div", "sm-item-list");
+        m.items.forEach((item, idx) => {
+          const isFound = prog.found.has(idx);
+          const btn = createEl("button", "sm-item-btn");
+          btn.type = "button";
+          if (isFound) btn.classList.add("is-correct");
+          btn.setAttribute("aria-pressed", isFound ? "true" : "false");
+
+          const iconTile = createEl("span", "sm-icon-tile");
+          iconTile.setAttribute("aria-hidden", "true");
+          iconTile.textContent = item.emoji;
+          btn.appendChild(iconTile);
+
+          btn.appendChild(createEl("span", "sm-item-text", item.text));
+
+          const checkBadge = createEl("span", "sm-item-badge");
+          checkBadge.appendChild(createEl("span", "sm-check-circle", isFound ? "✓" : ""));
+          checkBadge.appendChild(document.createTextNode(isFound ? "확인 필요" : "표시하기"));
+          btn.appendChild(checkBadge);
+
+          btn.addEventListener("click", () => {
+            if (prog.completed || prog.found.has(idx)) return;
+            if (item.correct) {
+              prog.found.add(idx);
+              prog.showHint = false;
+              prog.hintText = "";
+              if (prog.found.size >= totalTargets) prog.completed = true;
+              renderMission(value);
+            } else {
+              prog.showHint = true;
+              prog.hintText = m.hint;
+              triggerShake(btn);
+              updateResultBox(true);
+            }
+          });
+          list.appendChild(btn);
+        });
+        body.appendChild(list);
+      }
+
+      // ② 합목적성: 알림 센터 (✕ 닫기 버튼)
+      else if (m.type === "dismiss-notify") {
+        const list = createEl("div", "sm-item-list sm-notify-list");
+        m.items.forEach((item, idx) => {
+          const isClosed = prog.found.has(idx);
+          const row = createEl("div", "sm-notify-card");
+          if (isClosed) row.classList.add("is-closed");
+
+          const iconTile = createEl("span", "sm-icon-tile is-notify");
+          iconTile.setAttribute("aria-hidden", "true");
+          iconTile.textContent = item.emoji;
+          row.appendChild(iconTile);
+
+          const textWrap = createEl("div", "sm-notify-copy");
+          textWrap.appendChild(createEl("span", "sm-item-text", item.text));
+          textWrap.appendChild(createEl("span", "sm-notify-meta", isClosed ? "닫은 알림" : "방금 전 도착 · 수업 시간"));
+          row.appendChild(textWrap);
+
+          if (isClosed) {
+            row.appendChild(createEl("span", "sm-closed-badge", "닫음 ✓"));
+          } else {
+            const closeBtn = createEl("button", "sm-close-x", "✕ 닫기");
+            closeBtn.type = "button";
+            closeBtn.setAttribute("aria-label", `${item.text} 알림 닫기`);
+            closeBtn.addEventListener("click", () => {
+              if (prog.completed || prog.found.has(idx)) return;
+              if (item.correct) {
+                prog.found.add(idx);
+                prog.showHint = false;
+                prog.hintText = "";
+                if (prog.found.size >= totalTargets) prog.completed = true;
+                renderMission(value);
+              } else {
+                prog.showHint = true;
+                prog.hintText = m.hint;
+                triggerShake(row);
+                updateResultBox(true);
+              }
+            });
+            row.appendChild(closeBtn);
+          }
+          list.appendChild(row);
+        });
+        body.appendChild(list);
+      }
+
+      // ③ 포용성: 모둠 채팅방 (고쳐 쓰기)
+      else if (m.type === "rewrite-chat") {
+        body.classList.add("is-chat-layout");
+        const list = createEl("div", "sm-chat-list");
+        m.items.forEach((item, idx) => {
+          const rewritten = prog.rewritten[idx];
+          const isEditing = prog.editingIdx === idx;
+          const isAlt = idx % 2 === 1;
+
+          const rowWrap = createEl("div", `sm-chat-row${isAlt ? " is-alt" : ""}`);
+          const avatar = createEl("span", "sm-chat-avatar", rewritten ? "💛" : item.emoji);
+          avatar.setAttribute("aria-hidden", "true");
+
+          const btn = createEl("button", "sm-bubble-btn");
+          btn.type = "button";
+          if (isAlt) btn.classList.add("is-alt");
+          if (rewritten) btn.classList.add("is-correct");
+          if (isEditing) btn.classList.add("is-editing");
+
+          btn.appendChild(createEl("span", "sm-item-text", rewritten || item.text));
+          btn.appendChild(
+            createEl(
+              "span",
+              "sm-item-badge",
+              rewritten ? "고침 완료 ✓" : isEditing ? "아래에서 수정" : "눌러서 고치기"
+            )
+          );
+
+          btn.addEventListener("click", () => {
+            if (prog.completed || rewritten) return;
+            if (item.correct) {
+              prog.editingIdx = idx;
+              prog.showHint = false;
+              prog.hintText = "";
+              renderMission(value);
+              const inputEl = $("smRewriteInput");
+              if (inputEl) inputEl.focus();
+            } else {
+              prog.showHint = true;
+              prog.hintText = m.hint;
+              triggerShake(btn);
+              updateResultBox(true);
+            }
+          });
+
+          if (isAlt) {
+            rowWrap.appendChild(btn);
+            rowWrap.appendChild(avatar);
+          } else {
+            rowWrap.appendChild(avatar);
+            rowWrap.appendChild(btn);
+          }
+          list.appendChild(rowWrap);
+        });
+        body.appendChild(list);
+
+        if (prog.editingIdx !== null && !prog.completed) {
+          const targetItem = m.items[prog.editingIdx];
+          const editor = createEl("div", "sm-editor-bar");
+          const editorHead = createEl("div", "sm-editor-head");
+          editorHead.appendChild(createEl("span", "sm-editor-label", "✏️ 다정한 말로 바꿔 쓰기"));
+
+          const suggestBtn = createEl("button", "sm-suggest-chip", `예시 넣기: "${targetItem.suggestion}"`);
+          suggestBtn.type = "button";
+          editorHead.appendChild(suggestBtn);
+          editor.appendChild(editorHead);
+
+          const inputRow = createEl("div", "sm-editor-row");
+          const input = document.createElement("input");
+          input.type = "text";
+          input.id = "smRewriteInput";
+          input.className = "sm-editor-input";
+          input.maxLength = 60;
+          input.placeholder = "친구가 기분 좋을 따뜻한 말로 써 보세요";
+          input.autocomplete = "off";
+
+          suggestBtn.addEventListener("click", () => {
+            input.value = targetItem.suggestion;
+            input.focus();
+          });
+
+          const saveBtn = createEl("button", "btn btn-primary sm-save-btn", "바꾸기 ✓");
+          saveBtn.type = "button";
+          const submitRewrite = () => {
+            const check = isKindRewrite(input.value);
+            if (!check.ok) {
+              prog.showHint = true;
+              prog.hintText = check.reason;
+              triggerShake(editor);
+              updateResultBox(true);
+              return;
+            }
+            prog.rewritten[prog.editingIdx] = input.value.trim();
+            prog.editingIdx = null;
+            prog.showHint = false;
+            prog.hintText = "";
+            if (Object.keys(prog.rewritten).length >= totalTargets) prog.completed = true;
+            renderMission(value);
+          };
+          saveBtn.addEventListener("click", submitRewrite);
+          input.addEventListener("keydown", (e) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              submitRewrite();
+            }
+          });
+
+          inputRow.appendChild(input);
+          inputRow.appendChild(saveBtn);
+          editor.appendChild(inputRow);
+          body.appendChild(editor);
+        }
+      }
+
+      // ④ 안전성: 학급 앨범 사진 미리보기 (찾아 눌러 가리기)
+      else if (m.type === "mask-photo") {
+        body.classList.add("is-photo-layout");
+        const photoFrame = createEl("div", "sm-photo-frame");
+        const photoScene = createEl("div", "sm-photo-scene");
+
+        // 교실 사진 느낌의 은은한 배경 도형 (기존 색조만 사용)
+        photoScene.insertAdjacentHTML(
+          "afterbegin",
+          `<svg class="sm-photo-bg" viewBox="0 0 800 340" preserveAspectRatio="none" aria-hidden="true">
+            <rect x="0" y="0" width="800" height="205" fill="#0E8A4F" fill-opacity="0.08"/>
+            <rect x="44" y="28" width="230" height="122" rx="10" fill="#096338" fill-opacity="0.14"/>
+            <rect x="52" y="36" width="214" height="106" rx="6" fill="none" stroke="#FFFFFF" stroke-opacity="0.65" stroke-width="3"/>
+            <rect x="560" y="24" width="196" height="128" rx="10" fill="#FFFFFF" fill-opacity="0.65" stroke="#D8CFB8" stroke-width="4"/>
+            <line x1="658" y1="24" x2="658" y2="152" stroke="#D8CFB8" stroke-width="4"/>
+            <line x1="560" y1="88" x2="756" y2="88" stroke="#D8CFB8" stroke-width="4"/>
+            <rect x="0" y="205" width="800" height="135" fill="#D8CFB8" fill-opacity="0.34"/>
+            <line x1="0" y1="205" x2="800" y2="205" stroke="#C7BBA0" stroke-width="3"/>
+          </svg>
+          <span class="sm-cam-corner tl" aria-hidden="true"></span>
+          <span class="sm-cam-corner tr" aria-hidden="true"></span>
+          <span class="sm-cam-corner bl" aria-hidden="true"></span>
+          <span class="sm-cam-corner br" aria-hidden="true"></span>`
+        );
+
+        m.items.forEach((item, idx) => {
+          const isMasked = prog.found.has(idx);
+          const spot = createEl("button", `sm-photo-spot area-${item.area || idx}`);
+          spot.type = "button";
+          if (isMasked) spot.classList.add("is-masked");
+
+          const emoji = createEl("span", "sm-spot-emoji", isMasked ? "🔒" : item.emoji);
+          emoji.setAttribute("aria-hidden", "true");
+          spot.appendChild(emoji);
+          spot.appendChild(
+            createEl("span", "sm-spot-label", isMasked ? "모자이크 가림 완료" : item.text)
+          );
+          spot.appendChild(
+            createEl("span", "sm-spot-action", isMasked ? "가림 ✓" : "눌러서 가리기")
+          );
+
+          spot.addEventListener("click", () => {
+            if (prog.completed || prog.found.has(idx)) return;
+            if (item.correct) {
+              prog.found.add(idx);
+              prog.showHint = false;
+              prog.hintText = "";
+              if (prog.found.size >= totalTargets) prog.completed = true;
+              renderMission(value);
+            } else {
+              prog.showHint = true;
+              prog.hintText = m.hint;
+              triggerShake(spot);
+              updateResultBox(true);
+            }
+          });
+          photoScene.appendChild(spot);
+        });
+
+        photoFrame.appendChild(photoScene);
+        const capBar = createEl("div", "sm-photo-caption");
+        capBar.appendChild(createEl("span", "sm-photo-cap-text", "📷 동아리 활동 단체 사진 · 올리기 전 점검 중"));
+        photoFrame.appendChild(capBar);
+        body.appendChild(photoFrame);
+      }
+
+      // ⑤ 투명성: 발표 슬라이드 출처 딱지 (끌어다 놓기 · 마우스/손가락 터치 + 눌러서 붙이기 지원)
+      else if (m.type === "drag-source") {
+        body.classList.add("is-drag-layout");
+        const cardGrid = createEl("div", "sm-drop-grid");
+        const cardEls = {};
+        const helperText = createEl(
+          "div",
+          "sm-drag-helper",
+          prog.selectedTag
+            ? "선택한 딱지를 붙일 위 자료 카드를 눌러 주세요!"
+            : "↓ 아래 출처 딱지를 위 자료 카드로 끌어다 놓거나, 눌러서 선택하세요"
+        );
+        if (prog.selectedTag) helperText.classList.add("is-picking");
+
+        function tryAssignTag(tagId, cardId, targetEl) {
+          if (prog.completed || prog.matches[cardId]) return;
+          const tag = m.tags.find((t) => t.id === tagId);
+          if (!tag) return;
+          if (tag.target === cardId) {
+            prog.matches[cardId] = tag;
+            prog.selectedTag = null;
+            prog.showHint = false;
+            prog.hintText = "";
+            if (Object.keys(prog.matches).length >= m.cards.length) {
+              prog.completed = true;
+            }
+            renderMission(value);
+          } else {
+            prog.selectedTag = null;
+            prog.showHint = true;
+            prog.hintText = m.hint;
+            body.querySelectorAll(".sm-drag-tag.is-selected").forEach((el) => el.classList.remove("is-selected"));
+            body.querySelectorAll(".sm-drop-card.is-target-ready").forEach((el) => el.classList.remove("is-target-ready"));
+            helperText.textContent = "↓ 아래 출처 딱지를 위 자료 카드로 끌어다 놓거나, 눌러서 선택하세요";
+            helperText.classList.remove("is-picking");
+            updateResultBox(true);
+            triggerShake(targetEl || cardEls[cardId]);
+          }
+        }
+
+        m.cards.forEach((c, idx) => {
+          const matchedTag = prog.matches[c.id];
+          const dropCard = createEl("div", "sm-drop-card");
+          dropCard.dataset.cardId = c.id;
+          if (matchedTag) dropCard.classList.add("is-matched");
+          if (prog.selectedTag && !matchedTag) dropCard.classList.add("is-target-ready");
+
+          dropCard.appendChild(createEl("span", "sm-slide-idx", `자료 ${idx + 1}`));
+          const emoji = createEl("span", "sm-drop-emoji", c.emoji);
+          emoji.setAttribute("aria-hidden", "true");
+          dropCard.appendChild(emoji);
+          dropCard.appendChild(createEl("strong", "sm-drop-title", c.text));
+
+          const slot = createEl(
+            "div",
+            "sm-drop-slot",
+            matchedTag ? `${matchedTag.emoji} ${matchedTag.text} ✓` : "여기에 딱지 놓기"
+          );
+          dropCard.appendChild(slot);
+
+          dropCard.addEventListener("click", () => {
+            if (prog.selectedTag && !matchedTag) {
+              tryAssignTag(prog.selectedTag, c.id, dropCard);
+            }
+          });
+
+          cardEls[c.id] = dropCard;
+          cardGrid.appendChild(dropCard);
+        });
+        body.appendChild(cardGrid);
+        body.appendChild(helperText);
+
+        const usedIds = new Set(Object.values(prog.matches).map((t) => t.id));
+        const tray = createEl("div", "sm-tag-tray");
+        m.tags.forEach((tag) => {
+          if (usedIds.has(tag.id)) return;
+          const chip = createEl("button", "sm-drag-tag");
+          chip.type = "button";
+          if (prog.selectedTag === tag.id) chip.classList.add("is-selected");
+          const grip = createEl("span", "sm-drag-grip", "⋮⋮");
+          grip.setAttribute("aria-hidden", "true");
+          chip.appendChild(grip);
+          chip.appendChild(createEl("span", "sm-tag-emoji", tag.emoji));
+          chip.appendChild(createEl("span", "sm-tag-text", tag.text));
+
+          let startX = 0;
+          let startY = 0;
+          let moved = false;
+          let ghost = null;
+          let hoverCard = null;
+
+          chip.addEventListener("pointerdown", (e) => {
+            if (prog.completed) return;
+            startX = e.clientX;
+            startY = e.clientY;
+            moved = false;
+            chip.setPointerCapture(e.pointerId);
+
+            ghost = chip.cloneNode(true);
+            ghost.classList.add("sm-drag-ghost");
+            ghost.style.left = `${e.clientX}px`;
+            ghost.style.top = `${e.clientY}px`;
+            document.body.appendChild(ghost);
+          });
+
+          chip.addEventListener("pointermove", (e) => {
+            if (!ghost) return;
+            if (Math.hypot(e.clientX - startX, e.clientY - startY) > 8) moved = true;
+            ghost.style.left = `${e.clientX}px`;
+            ghost.style.top = `${e.clientY}px`;
+
+            const under = document.elementsFromPoint(e.clientX, e.clientY);
+            const foundCard = under.find((el) => el.classList && el.classList.contains("sm-drop-card"));
+            if (hoverCard && hoverCard !== foundCard) hoverCard.classList.remove("is-hover-drop");
+            hoverCard = foundCard || null;
+            if (hoverCard && !hoverCard.classList.contains("is-matched")) {
+              hoverCard.classList.add("is-hover-drop");
+            }
+          });
+
+          const endDrag = (e) => {
+            if (!ghost) return;
+            if (hoverCard) hoverCard.classList.remove("is-hover-drop");
+            const droppedEl = ghost;
+            ghost = null;
+            droppedEl.remove();
+
+            if (moved) {
+              const under = document.elementsFromPoint(e.clientX, e.clientY);
+              const foundCard = under.find((el) => el.classList && el.classList.contains("sm-drop-card"));
+              if (foundCard && !foundCard.classList.contains("is-matched")) {
+                tryAssignTag(tag.id, foundCard.dataset.cardId, foundCard);
+                return;
+              }
+            } else {
+              // 가볍게 눌렀을 때는 선택 모드로도 동작 (어린 학생 배려)
+              prog.selectedTag = prog.selectedTag === tag.id ? null : tag.id;
+              renderMission(value);
+            }
+          };
+
+          chip.addEventListener("pointerup", endDrag);
+          chip.addEventListener("pointercancel", endDrag);
+          tray.appendChild(chip);
+        });
+        body.appendChild(tray);
+      }
+
+      device.appendChild(body);
+      shell.appendChild(device);
+
+      updateResultBox(false);
+      shell.appendChild(resultBox);
+      wrap.appendChild(shell);
+      return;
+    }
+
+    // 기존 선택형 미션 호환
+    if (footerNext) {
+      footerNext.style.visibility = "";
+      footerNext.disabled = false;
+    }
+    if (footerHint) footerHint.textContent = "상황 미션은 추후 문항이 추가될 예정이에요";
+
     const card = createEl("div", "mission-card");
-    card.appendChild(createEl("h3", "mission-question", value.mission.question));
+    card.appendChild(createEl("h3", "mission-question", m.question));
 
     const opts = createEl("div", "mission-options");
     const feedback = createEl("p", "mission-feedback", "");
     const selectedIdx = state.missionAnswered[value.id];
 
-    value.mission.options.forEach((opt, idx) => {
+    m.options.forEach((opt, idx) => {
       const btn = createEl("button", "mission-opt-btn", opt.label);
       btn.type = "button";
       if (selectedIdx === idx) {
@@ -1709,11 +2441,36 @@
       });
     }
 
+    const btnOpenMissions = $("btnOpenMissions");
+    if (btnOpenMissions) {
+      btnOpenMissions.addEventListener("click", openMissionsGallery);
+    }
+    const btnMissionsBack = $("btnMissionsBack");
+    if (btnMissionsBack) {
+      btnMissionsBack.addEventListener("click", () => {
+        renderStartScreen();
+        showScreen("start");
+      });
+    }
+
     $("btnExplainBack").addEventListener("click", () => moveStep(-1));
     $("btnExplainNext").addEventListener("click", () => moveStep(1));
 
-    $("btnMissionBack").addEventListener("click", () => moveStep(-1));
-    $("btnMissionNext").addEventListener("click", () => moveStep(1));
+    $("btnMissionBack").addEventListener("click", () => {
+      if (state.missionReturnTo === "gallery") {
+        openMissionsGallery();
+      } else {
+        moveStep(-1);
+      }
+    });
+    $("btnMissionNext").addEventListener("click", () => {
+      const value = getValue(state.currentValueId);
+      if (!isMissionComplete(value)) {
+        showToast("미션을 먼저 완료해 주세요!");
+        return;
+      }
+      moveStep(1);
+    });
 
     $("btnPledgeBack").addEventListener("click", () => moveStep(-1));
     $("btnGetBadge").addEventListener("click", () => {
