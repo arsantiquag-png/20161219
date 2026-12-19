@@ -2017,6 +2017,69 @@ input {
   display: none;
 }
 
+.cert-title-row {
+  display: flex;
+  align-items: center;
+  gap: 0.65cqw;
+}
+
+.cert-sample-tag {
+  padding: 0.25cqh 0.7cqw;
+  border-radius: 0.4cqw;
+  background: var(--mint);
+  color: var(--purple);
+  font-family: var(--font-display);
+  font-size: 1.75cqh;
+  line-height: 1.1;
+}
+
+#screen-certificate [hidden],
+.cert-sample-tag[hidden],
+.cert-sample-name[hidden],
+.cert-sample-sign[hidden] {
+  display: none !important;
+}
+
+.cert-sample-name {
+  width: 100%;
+  padding: 0.95cqh 1cqw;
+  border-radius: 0.55cqw;
+  border: 0.24cqh dashed #b8b09c;
+  background: #fffdf5;
+  font-family: var(--font-hand);
+  font-weight: 700;
+  font-size: 2.7cqh;
+  color: var(--ink);
+  line-height: 1.25;
+}
+
+.cert-sample-sign {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.7cqw;
+  padding: 0.2cqh 0.9cqw;
+}
+
+.cert-sample-sign svg {
+  height: 82%;
+  width: auto;
+  flex-shrink: 0;
+}
+
+.cert-sample-sign span {
+  font-family: var(--font-hand);
+  font-weight: 700;
+  font-size: 2.35cqh;
+  color: var(--purple);
+}
+
+.cert-paper.is-sample-mode .sign-pad-wrap {
+  border-style: dashed;
+}
+
 .cert-footer {
   margin-top: 1.1cqh;
   padding-top: 0.9cqh;
@@ -2260,40 +2323,51 @@ input {
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  gap: 1cqh;
+  gap: 0.85cqh;
   width: 100%;
 }
 
 .start-cta-main {
   width: 100%;
   justify-content: center;
-  padding: 1.55cqh 2.2cqw;
-  font-size: 2.95cqh;
+  padding: 1.45cqh 2.2cqw;
+  font-size: 2.9cqh;
 }
 
 .start-sub-actions {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.7cqw;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.65cqh 0.7cqw;
 }
 
 .start-sub-actions .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.35cqw;
-  padding: 1cqh 0.65cqw;
-  font-size: 1.88cqh;
+  gap: 0.4cqw;
+  padding: 0.92cqh 0.85cqw;
+  font-size: 1.92cqh;
   white-space: nowrap;
 }
 
 .sub-act-icon {
-  font-size: 2cqh;
+  font-size: 2.05cqh;
   line-height: 1;
 }
 
 .btn-stickers-entry {
   background: rgba(255, 255, 255, 0.94);
+}
+
+.btn-cert-sample-entry {
+  background: rgba(255, 253, 245, 0.94);
+  border-color: rgba(56, 0, 60, 0.35);
+  color: var(--purple);
+}
+
+.btn-cert-sample-entry:hover {
+  background: #f6eff8;
+  border-color: var(--purple);
 }
 
 .sticker-head {

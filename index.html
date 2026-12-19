@@ -116,6 +116,10 @@
                         <span class="sub-act-icon" aria-hidden="true">🏷️</span>
                         <span>스티커 인쇄</span>
                       </button>
+                      <button type="button" class="btn btn-ghost btn-cert-sample-entry" id="btnOpenCertSample">
+                        <span class="sub-act-icon" aria-hidden="true">📜</span>
+                        <span>인증서 예시보기</span>
+                      </button>
                     </div>
                   </div>
                   <p class="privacy-note" id="startPrivacyNote">
@@ -259,7 +263,10 @@
                     <span id="certEmblemSlot"></span>
                     <div class="cert-title-wrap">
                       <span class="cert-kicker" id="certKicker">이대부속초등학교 · AI·에듀테크 페어플레이 리그</span>
-                      <h2 class="cert-title" id="certTitle">AI·에듀테크 활용 약속 다짐서</h2>
+                      <div class="cert-title-row">
+                        <h2 class="cert-title" id="certTitle">AI·에듀테크 활용 약속 다짐서</h2>
+                        <span class="cert-sample-tag" id="certSampleTag" hidden>예시</span>
+                      </div>
                     </div>
                   </div>
                   <div class="cert-badges-wrap">
@@ -298,6 +305,7 @@
                       placeholder="예: 김OO"
                       autocomplete="off"
                     />
+                    <div class="cert-sample-name" id="certSampleName" hidden>김OO (예시)</div>
                   </div>
 
                   <div class="cert-field cert-sign-field">
@@ -310,6 +318,27 @@
                     <div class="sign-pad-wrap">
                       <canvas id="signatureCanvas" width="460" height="110"></canvas>
                       <span class="sign-placeholder" id="signPlaceholder">여기에 서명해 주세요</span>
+                      <div class="cert-sample-sign" id="certSampleSign" hidden aria-label="예시 서명">
+                        <svg viewBox="0 0 360 90" aria-hidden="true">
+                          <path
+                            d="M28 58 C48 24, 72 22, 68 58 C66 72, 86 26, 108 38 C124 46, 114 66, 134 54 C150 44, 168 20, 186 46 C198 62, 224 28, 250 42 C270 52, 294 38, 326 36"
+                            fill="none"
+                            stroke="#38003C"
+                            stroke-width="4.8"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                          />
+                          <path
+                            d="M52 68 Q168 78 318 60"
+                            fill="none"
+                            stroke="#0E8A4F"
+                            stroke-width="2.6"
+                            stroke-linecap="round"
+                            stroke-dasharray="6 5"
+                          />
+                        </svg>
+                        <span>김OO</span>
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -318,13 +347,16 @@
               <!-- 계약서 하단 조작 바 -->
               <div class="screen-footer cert-footer">
                 <button type="button" class="btn btn-ghost" id="btnCertBack">← 라커룸</button>
-                <span class="footer-hint">
+                <span class="footer-hint" id="certFooterHint">
                   이름·서명·진행 상황은 어디에도 저장되거나 전송되지 않아요.
                 </span>
                 <div class="cert-footer-actions">
                   <button type="button" class="btn btn-ghost" id="btnResetAll">처음부터 다시</button>
                   <button type="button" class="btn btn-primary" id="btnDownloadPng">
                     PNG로 내려받기 ↓
+                  </button>
+                  <button type="button" class="btn btn-primary" id="btnCertStartChallenge" hidden>
+                    라커룸에서 도전하기 →
                   </button>
                 </div>
               </div>

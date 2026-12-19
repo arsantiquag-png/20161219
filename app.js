@@ -25,6 +25,7 @@
     lastEarnedFlipId: null,
     comicReturnTo: "value", // "value" | "gallery"
     missionReturnTo: "value", // "value" | "gallery"
+    certSampleMode: false, // 홈 화면 '인증서 예시보기' 전용(진행·배지 영향 없음)
   };
 
   VALUES.forEach((v) => {
@@ -1938,12 +1939,23 @@
 
   // ===== 화면 4: 다짐서(가로 상장형 선수 계약서) =====
   function openCertificate() {
+    state.certSampleMode = false;
     renderCertificate();
     showScreen("certificate");
     setupSignaturePad();
   }
 
+  function openCertificateSample() {
+    state.certSampleMode = true;
+    renderCertificate();
+    showScreen("certificate");
+  }
+
   function renderCertificate() {
+    const isSample = Boolean(state.certSampleMode);
+    const paper = $("certPaper");
+    if (paper) paper.classList.toggle("is-sample-mode", isSample);
+
     const emblemSlot = $("certEmblemSlot");
     if (emblemSlot) {
       emblemSlot.innerHTML = "";
@@ -1954,10 +1966,44 @@
     $("certMotto").textContent = CONTENT.certificate.motto;
     $("certDateText").textContent = getKoreanToday();
 
+    const sampleTag = $("certSampleTag");
+    if (sampleTag) sampleTag.hidden = !isSample;
+
+    const nameInput = $("studentNameInput");
+    const sampleName = $("certSampleName");
+    if (nameInput) nameInput.hidden = isSample;
+    if (sampleName) sampleName.hidden = !isSample;
+
+    const signCanvas = $("signatureCanvas");
+    const signPlaceholder = $("signPlaceholder");
+    const sampleSign = $("certSampleSign");
+    const clearSignBtn = $("btnClearSign");
+    if (signCanvas) signCanvas.hidden = isSample;
+    if (signPlaceholder) signPlaceholder.style.display = isSample ? "none" : "";
+    if (sampleSign) sampleSign.hidden = !isSample;
+    if (clearSignBtn) clearSignBtn.hidden = isSample;
+
+    const backBtn = $("btnCertBack");
+    if (backBtn) backBtn.textContent = isSample ? "← 시작 화면" : "← 라커룸";
+
+    const footerHint = $("certFooterHint");
+    if (footerHint) {
+      footerHint.textContent = isSample
+        ? "예시 화면이에요. 배지 5개를 모두 모으면 나만의 다짐서를 저장할 수 있어요!"
+        : CONTENT.privacyNotice;
+    }
+
+    const resetBtn = $("btnResetAll");
+    const downloadBtn = $("btnDownloadPng");
+    const startChallengeBtn = $("btnCertStartChallenge");
+    if (resetBtn) resetBtn.hidden = isSample;
+    if (downloadBtn) downloadBtn.hidden = isSample;
+    if (startChallengeBtn) startChallengeBtn.hidden = !isSample;
+
     const badgesRow = $("certBadgesRow");
     badgesRow.innerHTML = "";
     VALUES.forEach((v) => {
-      const earned = state.earnedIds.has(v.id);
+      const earned = isSample || state.earnedIds.has(v.id);
       const wrap = createEl("div", "cert-badge-mini");
       const circle = createEl("span", "cert-badge-circle");
       circle.style.setProperty("--badge-color", v.color);
@@ -2490,9 +2536,28 @@
     });
 
     $("btnCertBack").addEventListener("click", () => {
-      renderHub();
-      showScreen("hub");
+      if (state.certSampleMode) {
+        state.certSampleMode = false;
+        renderStartScreen();
+        showScreen("start");
+      } else {
+        renderHub();
+        showScreen("hub");
+      }
     });
+
+    const btnOpenCertSample = $("btnOpenCertSample");
+    if (btnOpenCertSample) {
+      btnOpenCertSample.addEventListener("click", openCertificateSample);
+    }
+    const btnCertStartChallenge = $("btnCertStartChallenge");
+    if (btnCertStartChallenge) {
+      btnCertStartChallenge.addEventListener("click", () => {
+        state.certSampleMode = false;
+        renderHub();
+        showScreen("hub");
+      });
+    }
 
     $("btnClearSign").addEventListener("click", clearSignature);
     $("btnDownloadPng").addEventListener("click", downloadCertificatePng);
