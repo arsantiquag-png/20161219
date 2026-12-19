@@ -1,0 +1,399 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>이대부속초등학교 AI·에듀테크 활용 약속</title>
+    <meta
+      name="description"
+      content="이대부속초등학교 초등학생이 5대 핵심 가치(주도성, 합목적성, 포용성, 안전성, 투명성)를 익히고 약속 15개와 배지 5개를 모아 선수 계약서(다짐서)를 PNG로 내려받는 페이퍼 크래프트 웹앱입니다."
+    />
+    <meta property="og:title" content="이대부속초등학교 AI·에듀테크 활용 약속" />
+    <meta
+      property="og:description"
+      content="5대 핵심 가치 배지를 모아 나만의 AI·에듀테크 활용 약속 다짐서를 완성해요."
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Gaegu:wght@400;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <main class="desk-bg" aria-label="AI·에듀테크 활용 약속 드림팀 라커룸 작전판">
+      <!-- 16:9 고정 스테이지 (크롬북 가로 화면 최적화, 스크롤 없음) -->
+      <div class="stage" id="stage">
+        <!-- 나무 클립보드 외곽 -->
+        <div class="clipboard-frame">
+          <div class="clipboard-clip" aria-hidden="true">
+            <div class="clip-ridge"></div>
+          </div>
+
+          <!-- 상단 중계 스코어보드 바 (항상 표시) -->
+          <header class="scoreboard-bar" id="scoreboardBar">
+            <div class="sb-left">
+              <button
+                type="button"
+                class="sb-brand-btn"
+                id="btnGoHome"
+                title="시작 화면으로 이동"
+                aria-label="시작 화면으로 이동"
+              >
+                <span class="sb-league-crest" id="leagueCrestSlot" aria-hidden="true"></span>
+                <span class="sb-brand-text">
+                  <strong>이대부속초등학교</strong>
+                  <small>AI·에듀테크 활용 약속</small>
+                </span>
+              </button>
+            </div>
+
+            <!-- 모은 배지(리그 소매 패치) 5칸 고정 표시 -->
+            <div class="sb-patches" id="scoreboardPatches" aria-label="모은 배지 5개">
+              <!-- JS에서 5칸 렌더링 -->
+            </div>
+
+            <div class="sb-right">
+              <span class="sb-count" id="scoreboardCount" aria-live="polite">0 / 5</span>
+            </div>
+          </header>
+
+          <!-- 줄 공책 종이 본문 -->
+          <section class="notebook-sheet" id="notebookSheet">
+            <!-- 모서리 마스킹 테이프 장식 -->
+            <span class="tape tape-tl" aria-hidden="true"></span>
+            <span class="tape tape-tr" aria-hidden="true"></span>
+            <span class="tape tape-bl" aria-hidden="true"></span>
+            <span class="tape tape-br" aria-hidden="true"></span>
+
+            <!-- 종이 꽃가루 레이어 (배지 획득 연출용) -->
+            <div class="confetti-layer" id="confettiLayer" aria-hidden="true"></div>
+
+            <!-- 안내 토스트 (window.alert 대신 화면 내 알림) -->
+            <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+            <!-- ===== 화면 1: 시작 화면 ===== -->
+            <div class="screen is-active" id="screen-start" data-screen="start">
+              <div class="source-line" id="sourceLine">
+                서울특별시교육청 「AI·에듀테크 공교육 도입 및 활용 가이드라인」을 바탕으로 만들었습니다.
+              </div>
+              <div class="start-layout">
+                <div class="start-copy">
+                  <div class="start-school-row">
+                    <span id="startEmblemSlot"></span>
+                    <span class="start-school-name" id="startSchoolName">이대부속초등학교</span>
+                  </div>
+                  <h1 class="hero-title" id="startTitle">
+                    AI·에듀테크<br />
+                    <span class="hero-accent">활용 약속</span>
+                  </h1>
+                  <p class="hero-desc">
+                    5가지 핵심 가치 배지를 모두 모아<br />
+                    나만의 <strong>선수 계약서(다짐서)</strong>를 완성해요!
+                  </p>
+                  <div class="start-meta-chips">
+                    <span class="meta-chip">5대 핵심 가치</span>
+                    <span class="meta-chip">약속 15개</span>
+                    <span class="meta-chip">PNG 내려받기</span>
+                  </div>
+                  <div class="start-actions">
+                    <button type="button" class="btn btn-primary btn-lg" id="btnStart">
+                      라커룸 입장하기 →
+                    </button>
+                    <button type="button" class="btn btn-ghost btn-comics-entry" id="btnOpenComics">
+                      만화 모아보기
+                    </button>
+                    <button type="button" class="btn btn-ghost btn-stickers-entry" id="btnOpenStickers">
+                      스티커 인쇄
+                    </button>
+                  </div>
+                  <p class="privacy-note" id="startPrivacyNote">
+                    이름·서명·진행 상황은 어디에도 저장하거나 보내지 않아요.
+                  </p>
+                </div>
+
+                <div class="start-visual">
+                  <div class="pitch-card">
+                    <span class="tape tape-mini-top" aria-hidden="true"></span>
+                    <div class="pitch-header">
+                      <span>드림팀 포메이션</span>
+                      <span class="pitch-tag">5대 가치</span>
+                    </div>
+                    <div class="pitch-board" id="startPitchBoard">
+                      <!-- JS에서 5개 전술 패치 포메이션 렌더링 -->
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <p class="bg-ai-caption">배경 그림: 생성형 AI로 제작</p>
+            </div>
+
+            <!-- ===== 화면 2: 5대 핵심 가치 라커룸 (영역 선택) ===== -->
+            <div class="screen" id="screen-hub" data-screen="hub">
+              <div class="screen-head">
+                <div>
+                  <h2 class="screen-title">드림팀 라커룸 · 가치 선택</h2>
+                  <p class="screen-sub">
+                    차례는 자유예요! 각 가치마다 <strong>4컷 만화 → 설명 → 상황 미션 → 약속 체크 → 패치</strong>로 진행해요.
+                  </p>
+                </div>
+                <button type="button" class="btn btn-ghost" id="btnHubToStart">← 시작 화면</button>
+              </div>
+
+              <div class="hub-grid" id="hubGrid">
+                <!-- JS에서 5대 가치 카드 + 다짐서 카드 렌더링 -->
+              </div>
+            </div>
+
+            <!-- ===== 화면 3-①: 4컷 만화 (한 컷씩 5초 자동 재생) ===== -->
+            <div class="screen" id="screen-comic" data-screen="comic">
+              <div class="value-topbar" id="comicTopbar"></div>
+              <div class="step-body comic-body">
+                <div class="comic-stage" id="comicGrid">
+                  <!-- JS에서 한 컷씩 크게 + 자막 + 진행 바 렌더링 -->
+                </div>
+              </div>
+              <div class="screen-footer comic-footer">
+                <button type="button" class="btn btn-ghost" id="btnComicBack">← 라커룸</button>
+                <span class="footer-hint">잠시 후 다음 장면으로 자동 이동해요</span>
+                <span class="comic-footer-spacer" aria-hidden="true"></span>
+              </div>
+            </div>
+
+            <!-- ===== 화면 3-②: 핵심 가치 설명 ===== -->
+            <div class="screen" id="screen-explain" data-screen="explain">
+              <div class="value-topbar" id="explainTopbar"></div>
+              <div class="step-body explain-body" id="explainContent">
+                <!-- JS에서 설명 카드 렌더링 -->
+              </div>
+              <div class="screen-footer">
+                <button type="button" class="btn btn-ghost" id="btnExplainBack">← 4컷 만화</button>
+                <span class="footer-hint">출처: 서울특별시교육청 가이드라인 발췌본 (15, 40~41쪽)</span>
+                <button type="button" class="btn btn-primary" id="btnExplainNext">
+                  다음: 상황 미션 →
+                </button>
+              </div>
+            </div>
+
+            <!-- ===== 화면 3-③: 상황 미션 (나중에 문항 삽입 자리) ===== -->
+            <div class="screen" id="screen-mission" data-screen="mission">
+              <div class="value-topbar" id="missionTopbar"></div>
+              <div class="step-body mission-body" id="missionContent">
+                <!-- JS에서 상황 미션(또는 빈 자리) 렌더링 -->
+              </div>
+              <div class="screen-footer">
+                <button type="button" class="btn btn-ghost" id="btnMissionBack">← 설명 보기</button>
+                <span class="footer-hint" id="missionHint">상황 미션은 추후 문항이 추가될 예정이에요</span>
+                <button type="button" class="btn btn-primary" id="btnMissionNext">
+                  다음: 약속 체크 →
+                </button>
+              </div>
+            </div>
+
+            <!-- ===== 화면 3-④: 약속 체크 (가치별 3개, 총 15개) ===== -->
+            <div class="screen" id="screen-pledge" data-screen="pledge">
+              <div class="value-topbar" id="pledgeTopbar"></div>
+              <div class="step-body pledge-body">
+                <div class="pledge-intro">
+                  <div class="pledge-intro-text">
+                    <span class="tape-inline">스스로 약속 체크</span>
+                    <p>아래 3가지 약속을 큰 소리로 읽고, 모두 체크하면 리그 패치를 받아요!</p>
+                  </div>
+                  <div class="pledge-liquid-preview" id="pledgeBadgePreview" aria-live="polite">
+                    <!-- JS에서 실시간 Liquid fill 배지 표시 -->
+                  </div>
+                </div>
+                <div class="pledge-list" id="pledgeList">
+                  <!-- JS에서 약속 3개 렌더링 -->
+                </div>
+              </div>
+              <div class="screen-footer">
+                <button type="button" class="btn btn-ghost" id="btnPledgeBack">← 상황 미션</button>
+                <span class="footer-status" id="pledgeStatus">0 / 3 체크 완료</span>
+                <button type="button" class="btn btn-primary" id="btnGetBadge" disabled>
+                  패치 받기 ★
+                </button>
+              </div>
+            </div>
+
+            <!-- ===== 화면 3-⑤: 배지(리그 패치) 획득 연출 ===== -->
+            <div class="screen" id="screen-badge" data-screen="badge">
+              <div class="badge-celebrate">
+                <div class="badge-ribbon">★ 패치 획득 성공 ★</div>
+                <div class="badge-flip-stage">
+                  <div class="badge-flip-card" id="badgeFlipCard">
+                    <div class="badge-card-face badge-card-front" id="badgePatchLarge"></div>
+                    <div class="badge-card-face badge-card-back">
+                      <span>AI</span>
+                      <small>LEAGUE</small>
+                    </div>
+                  </div>
+                </div>
+                <h2 class="badge-title" id="badgeAwardTitle">주도성 패치를 얻었어요!</h2>
+                <p class="badge-sub" id="badgeAwardSub">상단 스코어보드에 패치가 착 붙었어요.</p>
+                <div class="badge-actions">
+                  <button type="button" class="btn btn-primary btn-lg" id="btnBadgeNext">
+                    라커룸으로 돌아가기 →
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- ===== 화면 4: 다짐서 (가로 상장형 리그 공식 선수 계약서) ===== -->
+            <div class="screen" id="screen-certificate" data-screen="certificate">
+              <div class="cert-paper" id="certPaper">
+                <!-- 상단 헤더 -->
+                <div class="cert-header">
+                  <div class="cert-head-left">
+                    <span id="certEmblemSlot"></span>
+                    <div class="cert-title-wrap">
+                      <span class="cert-kicker" id="certKicker">이대부속초등학교 · AI·에듀테크 페어플레이 리그</span>
+                      <h2 class="cert-title" id="certTitle">AI·에듀테크 활용 약속 다짐서</h2>
+                    </div>
+                  </div>
+                  <div class="cert-badges-wrap">
+                    <div class="cert-badges-row" id="certBadgesRow" aria-label="모은 배지 5개">
+                      <!-- JS에서 모은 배지 5개 렌더링 -->
+                    </div>
+                    <p class="cert-badges-ai">배지 그림: 생성형 AI로 제작</p>
+                  </div>
+                </div>
+
+                <!-- 다짐 문구 -->
+                <p class="cert-motto" id="certMotto">
+                  나는 5대 핵심 가치(주도성·합목적성·포용성·안전성·투명성)를 지키며
+                  AI·에듀테크를 바르게 활용할 것을 다짐합니다.
+                </p>
+
+                <!-- 약속 15개 (가치별 5열) -->
+                <div class="cert-promises-grid" id="certPromisesGrid">
+                  <!-- JS에서 5개 가치 × 3개 약속 = 15개 렌더링 -->
+                </div>
+
+                <!-- 하단: 날짜 · 이름 · 서명 -->
+                <div class="cert-sign-row">
+                  <div class="cert-field cert-date-field">
+                    <span class="cert-label">약속 날짜</span>
+                    <strong class="cert-date-text" id="certDateText">2026년 12월 18일</strong>
+                  </div>
+
+                  <div class="cert-field cert-name-field">
+                    <label class="cert-label" for="studentNameInput">선수 이름 (별명 가능)</label>
+                    <input
+                      type="text"
+                      id="studentNameInput"
+                      class="cert-name-input"
+                      maxlength="16"
+                      placeholder="예: 김OO"
+                      autocomplete="off"
+                    />
+                  </div>
+
+                  <div class="cert-field cert-sign-field">
+                    <div class="cert-label-row">
+                      <span class="cert-label">자필 서명</span>
+                      <button type="button" class="cert-clear-btn" id="btnClearSign">
+                        지우기
+                      </button>
+                    </div>
+                    <div class="sign-pad-wrap">
+                      <canvas id="signatureCanvas" width="460" height="110"></canvas>
+                      <span class="sign-placeholder" id="signPlaceholder">여기에 서명해 주세요</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 계약서 하단 조작 바 -->
+              <div class="screen-footer cert-footer">
+                <button type="button" class="btn btn-ghost" id="btnCertBack">← 라커룸</button>
+                <span class="footer-hint">
+                  이름·서명·진행 상황은 어디에도 저장되거나 전송되지 않아요.
+                </span>
+                <div class="cert-footer-actions">
+                  <button type="button" class="btn btn-ghost" id="btnResetAll">처음부터 다시</button>
+                  <button type="button" class="btn btn-primary" id="btnDownloadPng">
+                    PNG로 내려받기 ↓
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- ===== 인쇄용 스티커 화면 (2종) ===== -->
+            <div class="screen" id="screen-stickers" data-screen="stickers">
+              <div class="sticker-head">
+                <div>
+                  <h2 class="screen-title">인쇄용 스티커 (2종)</h2>
+                  <p class="screen-sub">디벗 부착용 이름표와 A4 실천 점검용 스티커 시트를 확인하고 인쇄하거나 PNG로 저장하세요.</p>
+                </div>
+                <div class="sticker-tabs" role="tablist" aria-label="스티커 종류 선택">
+                  <button type="button" class="sticker-tab is-active" id="tabNameTag" role="tab" aria-selected="true">
+                    1. 디벗 부착용 이름표
+                  </button>
+                  <button type="button" class="sticker-tab" id="tabCheckSheet" role="tab" aria-selected="false">
+                    2. 실천 점검용 스티커 (A4)
+                  </button>
+                </div>
+              </div>
+
+              <div class="sticker-preview-stage">
+                <!-- 미리보기 1: 디벗 부착용 이름표 -->
+                <div class="sticker-panel is-active" id="panelNameTag">
+                  <div class="nametag-card" id="nametagPreview">
+                    <!-- JS에서 교표·학교명·약속이름·빈칸 + 배지 5개 렌더링 -->
+                  </div>
+                  <p class="sticker-preview-note">배지 그림: 생성형 AI로 제작</p>
+                </div>
+
+                <!-- 미리보기 2: 실천 점검용 스티커 A4 시트 -->
+                <div class="sticker-panel" id="panelCheckSheet">
+                  <div class="a4-sheet-preview" id="checkSheetPreview">
+                    <!-- JS에서 A4 5x6=30개 배지 시트 렌더링 -->
+                  </div>
+                </div>
+              </div>
+
+              <div class="screen-footer sticker-footer">
+                <button type="button" class="btn btn-ghost" id="btnStickersBack">← 시작 화면</button>
+                <span class="footer-hint">인쇄 버튼을 누르면 스티커만 A4 용지에 맞게 인쇄돼요.</span>
+                <div class="cert-footer-actions">
+                  <button type="button" class="btn btn-purple" id="btnPrintStickers">인쇄</button>
+                  <button type="button" class="btn btn-primary" id="btnSaveStickersPng">PNG로 저장 ↓</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- ===== 만화 모아보기 화면 (5편 자유 시청 · 배지 진행 영향 없음) ===== -->
+            <div class="screen" id="screen-comics" data-screen="comics">
+              <div class="screen-head">
+                <div>
+                  <h2 class="screen-title">5대 가치 만화 모아보기</h2>
+                  <p class="screen-sub">
+                    보고 싶은 가치를 고르면 4컷 만화를 바로 볼 수 있어요. 배지 진행에는 영향을 주지 않아요.
+                  </p>
+                </div>
+                <button type="button" class="btn btn-ghost" id="btnComicsBack">← 시작 화면</button>
+              </div>
+              <div class="comics-gallery-grid" id="comicsGalleryGrid">
+                <!-- JS에서 5편 만화 카드 렌더링 -->
+              </div>
+              <p class="ai-caption gallery-ai-caption">그림: 생성형 AI로 제작</p>
+            </div>
+          </section>
+        </div>
+      </div>
+    </main>
+
+    <!-- 인쇄 전용 영역 (화면에서는 숨기고 @media print에서만 A4로 표시) -->
+    <div id="printRoot" class="print-root" aria-hidden="true"></div>
+
+    <!-- PNG 생성용 숨김 캔버스 (1920x1080 16:9 고해상도) -->
+    <canvas id="exportCanvas" width="1920" height="1080" hidden></canvas>
+
+    <script src="content.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>

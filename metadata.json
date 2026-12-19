@@ -1,0 +1,6 @@
+{
+  "name": "이대부속초등학교 AI·에듀테크 활용 약속",
+  "description": "이대부속초등학교 초등학생이 5대 핵심 가치(주도성, 합목적성, 포용성, 안전성, 투명성)를 익히고 약속 15개와 배지 5개를 모아 선수 계약서(다짐서)를 PNG로 내려받는 페이퍼 크래프트 웹앱입니다.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
